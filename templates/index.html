@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Data Pipeline Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .main-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .panel-title {
+            font-size: 1.5em;
+            color: #333;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pulse {
+            width: 12px;
+            height: 12px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.5;
+                transform: scale(1.2);
+            }
+        }
+
+        .data-stream {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .data-item {
+            background: linear-gradient(135deg, #f6f8fb 0%, #ffffff 100%);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            animation: slideIn 0.5s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .data-item.up {
+            border-left-color: #10b981;
+        }
+
+        .data-item.down {
+            border-left-color: #ef4444;
+        }
+
+        .item-info {
+            flex: 1;
+        }
+
+        .stock-symbol {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .stock-details {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .price-info {
+            text-align: right;
+        }
+
+        .current-price {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .price-change {
+            font-size: 0.9em;
+            padding: 4px 8px;
+            border-radius: 5px;
+            margin-top: 5px;
+            display: inline-block;
+        }
+
+        .price-change.up {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .price-change.down {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Real-Time Data Pipeline Monitor</h1>
+            <p class="subtitle">Live Market Data Streaming & Processing</p>
+        </header>
+
+        <div class="dashboard">
+            <div class="stat-card">
+                <div class="stat-label">Total Records</div>
+                <div class="stat-value" id="totalRecords">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Volume</div>
+                <div class="stat-value" id="totalVolume">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg Price</div>
+                <div class="stat-value" id="avgPrice">$0</div>
+            </div>
+        </div>
+
+        <div class="main-panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Live Data Stream</h2>
+                <div class="status-indicator">
+                    <div class="pulse"></div>
+                    <span id="statusText">Streaming Active</span>
+                </div>
+            </div>
+
+            <div class="data-stream" id="dataStream">
+                <!-- data items appear here -->
+            </div>
+
+            <div class="controls">
+                <button class="btn-primary" onclick="toggleStream()">
+                    <span id="btnText">Pause Stream</span>
+                </button>
+                <button class="btn-secondary" onclick="clearStream()">Clear Data</button>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Built with Python Flask + Real-Time Data Processing | Portfolio Project</p>
+        </div>
+    </div>
+
+    <script>
+        let streamActive = true;
+        let streamInterval;
+
+        // start streaming when page loads
+        window.onload = function() {
+            startStream();
+            updateStats();
+        };
+
+        function startStream() {
+            streamInterval = setInterval(() => {
+                if (streamActive) {
+                    fetchData();
+                }
+            }, 2000); // fetch new data every 2 seconds
+        }
+
+        async function fetchData() {
+            try {
+                const response = await fetch('/api/stream');
+                const data = await response.json();
+                
+                if (data) {
+                    addDataToStream(data);
+                }
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            }
+        }
+
+        function addDataToStream(data) {
+            const stream = document.getElementById('dataStream');
+            
+            // create new data item
+            const item = document.createElement('div');
+            item.className = `data-item ${data.status}`;
+            
+            item.innerHTML = `
+                <div class="item-info">
+                    <div class="stock-symbol">${data.symbol}</div>
+                    <div class="stock-details">
+                        <span>Volume: ${data.volume.toLocaleString()}</span>
+                        <span>Time: ${data.timestamp}</span>
+                        <span>Value: $${data.value.toLocaleString()}</span>
+                    </div>
+                </div>
+                <div class="price-info">
+                    <div class="current-price">$${data.price}</div>
+                    <div class="price-change ${data.status}">
+                        ${data.change >= 0 ? '+' : ''}${data.change}%
+                    </div>
+                </div>
+            `;
+            
+            // add to top of stream
+            stream.insertBefore(item, stream.firstChild);
+            
+            // keep only last 20 items visible
+            while (stream.children.length > 20) {
+                stream.removeChild(stream.lastChild);
+            }
+        }
+
+        async function updateStats() {
+            setInterval(async () => {
+                try {
+                    const response = await fetch('/api/stats');
+                    const stats = await response.json();
+                    
+                    if (stats.total_records) {
+                        document.getElementById('totalRecords').textContent = 
+                            stats.total_records.toLocaleString();
+                        document.getElementById('totalVolume').textContent = 
+                            stats.total_volume.toLocaleString();
+                        document.getElementById('avgPrice').textContent = 
+                            '$' + stats.avg_price;
+                    }
+                } catch (error) {
+                    console.error('Error updating stats:', error);
+                }
+            }, 3000); // update stats every 3 seconds
+        }
+
+        function toggleStream() {
+            streamActive = !streamActive;
+            const btnText = document.getElementById('btnText');
+            const statusText = document.getElementById('statusText');
+            
+            if (streamActive) {
+                btnText.textContent = 'Pause Stream';
+                statusText.textContent = 'Streaming Active';
+            } else {
+                btnText.textContent = 'Resume Stream';
+                statusText.textContent = 'Stream Paused';
+            }
+        }
+
+        function clearStream() {
+            document.getElementById('dataStream').innerHTML = '';
+        }
+    </script>
+</body>
+</html>
